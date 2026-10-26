@@ -493,8 +493,11 @@ size_t ModelCache::getSize() noexcept {
 }
 
 ModelCache::ID ModelCache::loadModel(Model3D::Data&& data, vk::CommandPool commandPool) {
+	loadModel(hashModelData(data), std::move(data), commandPool);
+}
+
+ModelCache::ID ModelCache::loadModel(Hash hash, Model3D::Data&& data, vk::CommandPool commandPool) {
 	static std::atomic<ID> currID = 1;
-	const Hash hash = hashModelData(data);
 
 	{
 		std::lock_guard<std::mutex> lock(_mutex);

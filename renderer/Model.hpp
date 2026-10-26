@@ -154,6 +154,8 @@ public:
 
 	[[nodiscard]]
 	static ID loadModel(Model3D::Data&& data, vk::CommandPool commandPool = nullptr);
+	[[nodiscard]]
+	static ID loadModel(Hash hash, Model3D::Data&& data, vk::CommandPool commandPool);
 	static void addModelRefrence(ID id);
 	static void unloadModel(ID id) noexcept;
 
