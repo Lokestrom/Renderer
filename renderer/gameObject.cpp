@@ -65,7 +65,7 @@ GameObject::GameObject(const GameObject& other)
 	, _model(other._model)
 	, _modelTransform(other._modelTransform) {
 	if (_model != 0) {
-		ModelCache::addModelRefrence(_model);
+		ModelCache::addModelReference(_model);
 	}
 }
 
@@ -74,7 +74,7 @@ GameObject& GameObject::operator=(const GameObject& other) {
 		return *this;
 	}
 	if (other._model != 0) {
-		ModelCache::addModelRefrence(other._model);
+		ModelCache::addModelReference(other._model);
 	}
 	if (_model != 0) {
 		ModelCache::unloadModel(_model);

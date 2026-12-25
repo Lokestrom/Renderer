@@ -27,6 +27,9 @@ Hash hashModelData(const Model3D::Data& data) {
 	Hash::Builder hash;
 	// Hashing the size must be first to avoid collisions with models where the
 	// end of vertex data may be the same as the texture index data of another model
+	// Tag the hash with "data" to avoid collisions with other hashes that don't use 
+	// the models data to identify the model
+	hash.update("data");
 	hash.update(static_cast<uint64_t>(data.vertices.size()));
 	hash.update(static_cast<uint64_t>(data.textureIndices.size()));
 	for (const Model3D::Vertex& vertex : data.vertices) {
@@ -493,10 +496,18 @@ size_t ModelCache::getSize() noexcept {
 }
 
 ModelCache::ID ModelCache::loadModel(Model3D::Data&& data, vk::CommandPool commandPool) {
-	loadModel(hashModelData(data), std::move(data), commandPool);
+	return loadModel(hashModelData(data), [&data]() { return std::move(data); }, commandPool);
 }
 
-ModelCache::ID ModelCache::loadModel(Hash hash, Model3D::Data&& data, vk::CommandPool commandPool) {
+ModelCache::ID ModelCache::loadModel(const std::filesystem::path& path, vk::CommandPool commandPool) {
+	assert(Model3D::isSupportedFile(path) && "File format is not supported");
+	Hash::Builder hash;
+	hash.update("file");
+	hash.update(path.string());
+	return loadModel(hash.finish(), [path, commandPool]() { return Model3D::loadFile(path, commandPool); }, commandPool);
+}
+
+ModelCache::ID ModelCache::loadModel(Hash hash, std::function<Model3D::Data()> dataLoader, vk::CommandPool commandPool) {
 	static std::atomic<ID> currID = 1;
 
 	{
@@ -505,14 +516,13 @@ ModelCache::ID ModelCache::loadModel(Hash hash, Model3D::Data&& data, vk::Comman
 			const ID id = idEntry->second;
 			assert(_refCounts.contains(id) && "Every model ID-map entry must have a reference count");
 			++_refCounts.find(id)->second;
-			releaseTextureReferences(data.textureIndices);
 			return id;
 		}
 	}
 
 	Model3D model;
 	try {
-		model = Model3D(std::move(data), commandPool);
+		model = Model3D(dataLoader(), commandPool);
 	}
 	catch (const std::exception& e) {
 		Runtime::log(LogLevel::error, std::string("Failed to create model: ") + e.what());
@@ -542,7 +552,7 @@ ModelCache::ID ModelCache::loadModel(Hash hash, Model3D::Data&& data, vk::Comman
 	}
 }
 
-void ModelCache::addModelRefrence(ID id) {
+void ModelCache::addModelReference(ID id) {
 	assert(id != 0 && "ID 0 is reserved for no model");
 	std::lock_guard<std::mutex> lock(_mutex);
 	assert(_cache.contains(id) && "ModelCache does not contain model with given id");

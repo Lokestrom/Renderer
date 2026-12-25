@@ -88,7 +88,12 @@ public:
 
 private:
 	Model3D()
-		: vertexCount(0), vertexMemory(nullptr), vertexBuffer(nullptr), indexCount(0), indexMemory(nullptr), indexBuffer(nullptr) {}
+		: vertexCount(0)
+		, vertexMemory(nullptr)
+		, vertexBuffer(nullptr)
+		, indexCount(0)
+		, indexMemory(nullptr)
+		, indexBuffer(nullptr) {}
 	Model3D(Data&& data, vk::CommandPool commandPool);
 
 	void destroy() noexcept;
@@ -114,7 +119,6 @@ private:
 
 			return seed;
 		}
-
 	};
 
 	[[nodiscard]]
@@ -155,12 +159,20 @@ public:
 	[[nodiscard]]
 	static ID loadModel(Model3D::Data&& data, vk::CommandPool commandPool = nullptr);
 	[[nodiscard]]
-	static ID loadModel(Hash hash, Model3D::Data&& data, vk::CommandPool commandPool);
-	static void addModelRefrence(ID id);
+	static ID loadModel(const std::filesystem::path& path, vk::CommandPool commandPool = nullptr);
+	// The first 4 bytes of the hash input should be a tag that identifies the hash creation method.
+	// The data and file loaders use the tag "data" and "file" respectively,
+	// therefore these should be avoided when creating custom hashes to avoid collisions with the default loaders.
+	// But "file" may be useful if you create a loader that imports a file format that is not supported by the default loader(or you use a custom loader).
+	// The important thing is that you want to avoid having different hash methods inputting the same values to the hash which will increase the risk of collisions.
+	[[nodiscard]]
+	static ID loadModel(Hash hash, std::function<Model3D::Data()> dataLoader, vk::CommandPool commandPool = nullptr);
+	static void addModelReference(ID id);
 	static void unloadModel(ID id) noexcept;
 
 	[[nodiscard]]
 	static size_t getSize() noexcept;
+
 private:
 	static inline std::unordered_map<Hash, ID> _idMap;
 	static inline std::unordered_map<ID, size_t> _refCounts;
